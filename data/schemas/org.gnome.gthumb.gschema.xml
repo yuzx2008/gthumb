@@ -6,6 +6,10 @@
     <key name="show-format-options" type="b">
       <default>true</default>
     </key>
+    <key name="trash-directory" type="s">
+      <default>''</default>
+      <description>Directory where deleted files are moved to. Empty means use the system trash.</description>
+    </key>
     <key name="home-folder" type="s">
       <default>''</default>
     </key>

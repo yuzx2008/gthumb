@@ -44,19 +44,63 @@ public class Gth.FileManager {
 
 	public async void trash_files (GenericList<File> files, Job job) throws Error {
 		var deleted_files = new GenericList<File>();
+		var settings = new GLib.Settings (GTHUMB_SCHEMA);
+		var trash_directory_path = settings.get_string (PREF_GENERAL_TRASH_DIRECTORY);
 		try {
 			var iter = files.iterator ();
 			while (iter.next ()) {
 				var file = iter.get ();
 				job.progress = Util.calc_progress (iter.index (), files.model.n_items);
 				job.subtitle = file.get_basename ();
-				yield file.trash_async (Priority.DEFAULT, job.cancellable);
+				if (trash_directory_path != "") {
+					yield move_to_trash_directory (file, File.new_for_path (trash_directory_path), job.cancellable);
+				}
+				else {
+					yield file.trash_async (Priority.DEFAULT, job.cancellable);
+				}
 				deleted_files.model.append (file);
 			}
 		}
 		finally {
 			app.events.files_deleted_from_disk (deleted_files);
 		}
+	}
+
+	private static File? get_trash_destination (File file, File trash_directory) {
+		var path = file.get_path ();
+		if (path == null) {
+			return null;
+		}
+		var relative_path = path.has_prefix ("/") ? path.substring (1) : path;
+		var destination = trash_directory.resolve_relative_path (relative_path);
+		if (!destination.query_exists ()) {
+			return destination;
+		}
+
+		var parent = destination.get_parent ();
+		var basename = destination.get_basename ();
+		int index = 1;
+		while (true) {
+			var candidate = parent.get_child ("%s.%d".printf (basename, index));
+			if (!candidate.query_exists ()) {
+				return candidate;
+			}
+			index++;
+		}
+	}
+
+	private static async void move_to_trash_directory (File file, File trash_directory, Cancellable? cancellable) throws Error {
+		var destination = get_trash_destination (file, trash_directory);
+		if (destination == null) {
+			yield file.trash_async (Priority.DEFAULT, cancellable);
+			return;
+		}
+
+		var parent = destination.get_parent ();
+		if (!parent.query_exists ()) {
+			parent.make_directory_with_parents (cancellable);
+		}
+		yield file.move_async (destination, FileCopyFlags.NOFOLLOW_SYMLINKS, Priority.DEFAULT, cancellable, null);
 	}
 
 	public async void copy_files_ask_destination (GenericList<File> files, Job job) throws Error {

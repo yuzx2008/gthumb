@@ -22,6 +22,7 @@ const string GTHUMB_SLIDESHOW_SCHEMA = GTHUMB_SCHEMA + ".slideshow";
 
 const string PREF_GENERAL_STORE_METADATA_IN_FILES = "store-metadata-in-files";
 const string PREF_GENERAL_SHOW_FORMAT_OPTIONS = "show-format-options";
+const string PREF_GENERAL_TRASH_DIRECTORY = "trash-directory";
 
 const string PREF_BROWSER_HOME_FOLDER = "home-folder";
 const string PREF_BROWSER_RESTORE_SESSION = "restore-session";
